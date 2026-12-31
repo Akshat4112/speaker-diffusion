@@ -2,4 +2,4 @@
 # To install: python -m pip install -e .
 # For fully version-pinned Linux x86_64 / CPython 3.12 CPU dependencies,
 # see requirements/cpu-linux-py312.lock and README.md.
-# Original unsupported experiment pins: docs/requirements-legacy.txt.
+# Original unsupported experiment pins: docs/requirements-legacy.txt.archive.
