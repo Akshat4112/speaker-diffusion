@@ -14,6 +14,7 @@ A research prototype for numeric speaker-embedding diffusion. This repository do
 | DDPM fixed posterior variance / DDIM | Reference equations and CPU smoke tests; not a trained scientific model |
 | EMA | Copy-only sampling and state validation |
 | Synthetic local checkpoint/resume and inference SDK/CLI | Verified by fresh-process CPU tests |
+| Matched Gaussian/empirical/diffusion fixture comparison, metrics and common PCA | Invented-vector engineering benchmark only |
 | Real checkpoint training, independent EER/WER and anonymization | Not demonstrated |
 | Dataset/model licensing, publication and deployment | Pending owner and rights review |
 
@@ -69,6 +70,24 @@ The SDK also exposes `FixtureTrainer` and `FixtureConfig`. Only the explicit
 synthetic checkpoint format is accepted; legacy pickle files and real-corpus
 checkpoints are refused. See [checkpoint protocol](docs/SYNTHETIC_CHECKPOINTS.md)
 for exact state, validation and reproducibility limits.
+
+## Synthetic comparison bundle
+
+After the locked CPU install, run one local bounded comparison:
+
+```bash
+mkdir -p outputs
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 speakerdiff benchmark-fixture \
+  --output-dir outputs/synthetic-comparison
+```
+
+This produces a new local JSON and CSV metric bundle, one jointly fitted
+PCA SVG for equal-count groups, and a manifest of exact file hashes. The
+five methods (Gaussian, empirical, raw DDPM, EMA DDPM, EMA DDIM) are
+compared across three synthetic seeds with matched inputs and sample
+counts. See [benchmark definitions](docs/SYNTHETIC_BENCHMARK.md). These are
+tiny invented numeric fixtures, not a basis for a scientific performance
+claim, speaker anonymization or privacy. No generated files need be committed.
 
 ## Architecture and protocol
 

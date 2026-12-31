@@ -33,6 +33,9 @@ def main(argv=None):
     generate.add_argument("--sampling-steps", type=int)
     generate.add_argument("--eta", type=float, default=0.0)
     generate.add_argument("--output", type=Path, help="Optional new local JSON vector file")
+    benchmark = sub.add_parser("benchmark-fixture", help="Run matched invented-vector benchmark")
+    benchmark.add_argument("--output-dir", type=Path, required=True, help="New local bundle directory")
+    benchmark.add_argument("--seed", action="append", type=int, help="Repeat three to five times")
     args = parser.parse_args(argv)
     if args.command == "fixture":
         dataset = synthetic(seed=args.seed, dimension=args.dimension)
@@ -52,6 +55,19 @@ def main(argv=None):
                 parser.error("PyTorch unavailable; follow the documented CPU install")
             raise
         result = run_smoke(args.seed, args.dimension, args.architecture)
+    elif args.command == "benchmark-fixture":
+        try:
+            from .benchmark import compare_fixture, write_bundle
+            receipt = compare_fixture(tuple(args.seed) if args.seed is not None else (42, 43, 44))
+            manifest = write_bundle(args.output_dir, receipt)
+            result = {"fixture_only": True, "seeds": receipt["seeds"], "runs": len(receipt["records"]),
+                      "manifest": manifest}
+        except ModuleNotFoundError as exc:
+            if exc.name == "torch":
+                parser.error("PyTorch unavailable; follow the documented CPU install")
+            raise
+        except (ValueError, OSError, RuntimeError) as exc:
+            parser.error(str(exc))
     else:
         try:
             from .training import FixtureConfig, FixtureTrainer
