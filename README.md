@@ -108,7 +108,7 @@ See [mathematics and data contracts](docs/MODERN_PIPELINE.md) for formulas, dime
 
 ## Historical assets and limitations
 
-See [historical asset inventory](docs/HISTORICAL_ASSETS.md). The nominal 64D and 128D files have the same Git blob identity; this does not prove a separate 128D dataset. Shapes, provenance, speaker IDs and rights for all historical embeddings remain unverified. Historical t-SNE plots used separate fits and separately normalized vectors, so they cannot establish shared-space similarity or privacy.
+See [historical asset inventory and metadata-only manifest](docs/HISTORICAL_ASSETS.md). The optional `audit-json` command accepts only an explicitly authorized regular JSON file and preverified SHA-256; it returns aggregate counts, not raw vectors or labels. The nominal 64D and 128D files have the same Git blob identity; this does not prove a separate 128D dataset. Shapes, provenance, speaker IDs and rights for all historical embeddings remain unverified. Historical t-SNE plots used separate fits and separately normalized vectors, so they cannot establish shared-space similarity or privacy.
 
 Future research requires an approved speaker-disjoint corpus, pinned source/encoder, matched baselines, independent privacy and utility metrics, and artifact/release rights. No public model, package, deployment or release is being made here.
 

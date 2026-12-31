@@ -1,0 +1,110 @@
+{
+  "schema": "speakerdiff.git-metadata-inventory.v1",
+  "source_commit": "221cbd822c33bf8b6a6a38a90d4ec46821f8d716",
+  "method": "GitHub recursive tree metadata only; blobs not downloaded or opened",
+  "assets": [
+    {
+      "path": "dataset/704dim_embeds.pt",
+      "git_blob_sha1": "59b25508514e7d9c3798a2c3bc66b792ea7d17a5",
+      "tracked_bytes": 15406993,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "dataset/embedding_vectors_as_list128.pt",
+      "git_blob_sha1": "ccf79c63bc7df3077d9c6ceb4b78c6ddecb13a2e",
+      "tracked_bytes": 10688393,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "dataset/embedding_vectors_as_list64.pt",
+      "git_blob_sha1": "ccf79c63bc7df3077d9c6ceb4b78c6ddecb13a2e",
+      "tracked_bytes": 10688393,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/After DDM Both 128_dimension_embedding_datapoints.png",
+      "git_blob_sha1": "3698f4760c22ae362602033f068d4e67fd8c3cb2",
+      "tracked_bytes": 529805,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/After DDM Both 64UNET_dimension_embedding_datapoints.png",
+      "git_blob_sha1": "d409d436d4da573c309097194e89e1fcd1280629",
+      "tracked_bytes": 673460,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/After DDM Both 64_dimension_embedding.png",
+      "git_blob_sha1": "876073b2bfeedc9424adb0afcebcdf3340f96bc2",
+      "tracked_bytes": 207986,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/After DDM Both 64_dimension_embedding_datapoints.png",
+      "git_blob_sha1": "0d7aefa1a777fe37139b03963ddb44520ef3db23",
+      "tracked_bytes": 207268,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/After DDM Both 704_dimension_embedding.png",
+      "git_blob_sha1": "f7fe22d6f7cb71ff38ea5d8b4283241dc6283432",
+      "tracked_bytes": 91158,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/After DDM Both 704_dimension_embedding_datapoints.png",
+      "git_blob_sha1": "49f362fdddae344d301c0ce8e21b4f087cb0295c",
+      "tracked_bytes": 169800,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/Forward_noise.png",
+      "git_blob_sha1": "c5fff54e8d6a8d6c33d567ef47e325dc2ffd7c1f",
+      "tracked_bytes": 760141,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/TSNE-Based 2D Plot of 64 dimensional Embeddings.png",
+      "git_blob_sha1": "c4834079dfbd58b6502f81fa4c0e292bacbdb879",
+      "tracked_bytes": 239905,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/Unet.drawio.png",
+      "git_blob_sha1": "170f53fe1ed8dd08b33da29f6d2d9a8a67800ac8",
+      "tracked_bytes": 38551,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "figures/backward_noise.png",
+      "git_blob_sha1": "fd6ed64ebf8f4cc53d69473d2c602bac7d4d4d49",
+      "tracked_bytes": 155060,
+      "contents_verified": false,
+      "rights_verified": false
+    },
+    {
+      "path": "references/NeurIPS-2020-ganspace-discovering-interpretable-gan-controls-Paper.pdf",
+      "git_blob_sha1": "2c108664d69b4ea7251e5ed0f6507a6d088c4741",
+      "tracked_bytes": 4624823,
+      "contents_verified": false,
+      "rights_verified": false
+    }
+  ],
+  "limitations": [
+    "Git blob SHA-1 identifies a Git object, not a byte SHA-256 receipt or verified shape.",
+    "Nominal 64D and 128D paths refer to the identical Git object; do not treat as distinct data.",
+    "Provenance, consent, rights, speaker labels, duplicate rows and actual vector shape remain unknown."
+  ]
+}

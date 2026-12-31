@@ -65,3 +65,29 @@ directs users to the supported source package and CPU lock. Legacy scripts
 remain untouched, unsupported and explicitly excluded from the modern path.
 Do not execute the historical workflow or load any serialized historical data
 without verified provenance and rights.
+
+## Metadata-only audit
+
+See [historical asset metadata](historical-asset-manifest.json) for exact
+tracked Git object IDs and byte counts at the preserved source revision.
+This is tree metadata only; no dataset, image, reference or binary bytes were
+opened or rehosted. Identical Git object ID for nominal 64D and 128D files is
+conclusive duplicate-file metadata, not confirmation of their dimensions.
+All three pickle-backed historical embedding paths are retired from the
+supported execution path but preserved unchanged in Git pending an owner
+rights/retention decision. Do not claim that they have been safely inspected
+or removed from historical public references.
+
+To audit a separately authorized **JSON** corpus (not those historical
+files) with a preverified file-byte SHA-256:
+
+```bash
+speakerdiff audit-json /private/authorized-example.json --sha256 HASH --authorized
+```
+
+The output includes actual loaded counts and dimension, exact vector
+duplicate groups and conflicts between duplicate vectors and supplied speaker
+labels. It excludes embeddings and speaker IDs. Keep this aggregate local
+until rights/publication clearance. For data without labels no speaker-disjoint
+claim is possible. Exact duplicate-vector grouping prevents identical decoded numeric vectors across test/train partitions; it does not assess near-duplicates,
+true identity or consent. No real corpus has been audited here.

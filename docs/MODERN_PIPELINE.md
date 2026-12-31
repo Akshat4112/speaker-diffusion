@@ -14,12 +14,15 @@ numeric array), `speaker_ids` (same-length array of nonblank strings, or null).
 See `speakerdiff.data.load_json`. The loader refuses pickle formats and unknown
 schemas and checks the actual bytes before parsing. It does not verify rights.
 No legacy converter is provided. Unknown serialized data are never loaded.
+The `audit-json` CLI reports only file-bound aggregate shape/count/duplicate
+statistics for separately authorized JSON, never raw vectors or labels.
 
-The deterministic split shuffles sorted speaker groups (or rows only when
+The deterministic split shuffles sorted speaker groups (or equal-vector groups when
 labels are unavailable), assigns whole groups to nonempty partitions and binds
-the index manifest to the exact normalized data fingerprint. Split fractions
-apply to **groups**, not rows, when labels are present. No speaker-disjoint
-claim is made without labels; group IDs must themselves be trustworthy.
+the index manifest to the exact normalized data fingerprint. Split fractions apply to **groups**, not rows (speaker groups or exact-vector groups). No speaker-disjoint claim is made without labels; group IDs must themselves be
+trustworthy. Exact duplicates across partitions are rejected, and an identical
+vector assigned different speaker labels blocks splitting until audited. This does
+not detect near-duplicates or prove label identity.
 Save `split.to_json()` in your private workspace. `Normalizer.fit_training`
 validates that split, fits dimension-wise population mean and standard
 deviation only on train, and uses scale 1 for constant dimensions. Its versioned
