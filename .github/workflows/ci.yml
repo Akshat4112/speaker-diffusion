@@ -41,6 +41,25 @@ jobs:
           test ! -e dataset && test ! -e references && test ! -e figures && test ! -e code
           if git ls-files | grep -E '(^|/)__pycache__/|\.py[co]$|^\.idea/'; then exit 1; fi
           git check-ignore -v code/__pycache__/example.pyc .idea/workspace.xml GeneratedEmbeddings/generated.pt figures/before-run.png
+          # Tree entries only: never request blob sizes/content from the sparse checkout.
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          manifest = json.loads(Path("docs/historical-asset-manifest.json").read_text())
+          current = {}
+          raw = subprocess.check_output(["git", "ls-tree", "-r", "-z", "HEAD", "--",
+                                         "dataset", "figures", "references"])
+          for entry in raw.split(b"\0"):
+              if entry:
+                  metadata, name = entry.split(b"\t", 1)
+                  mode, kind, sha = metadata.decode().split()
+                  assert kind == "blob"
+                  current[name.decode()] = sha
+          expected = {item["path"]: item["git_blob_sha1"] for item in manifest["assets"]}
+          assert current == expected
+          assert all(not x["contents_verified"] and not x["rights_verified"] for x in manifest["assets"])
+          print(f"{len(current)} historical asset object identities verified from tree metadata")
+          PY
       - name: Install build and test environment
         run: |
           python -m venv "$RUNNER_TEMP/sd-core"

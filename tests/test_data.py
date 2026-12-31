@@ -3,7 +3,7 @@ import json
 import subprocess
 import sys
 import pytest
-from speakerdiff.data import Embeddings, Normalizer, Split, load_json, split_dataset, synthetic
+from speakerdiff.data import Embeddings, Normalizer, Split, audit_json, load_json, split_dataset, synthetic
 
 
 def test_import_does_not_load_torch():
@@ -111,3 +111,43 @@ def test_split_tamper_and_invalid_fraction():
         split.validate(synthetic(seed=9, dimension=2))
     with pytest.raises(ValueError, match="fractions"):
         split_dataset(data, validation_fraction=0.6, test_fraction=0.4)
+
+def test_duplicate_vectors_never_cross_unlabelled_partitions():
+    data = Embeddings([(0, 0), (0, 0), (1, 1), (2, 2), (3, 3), (3, 3)], None)
+    split = split_dataset(data, seed=3)
+    assert not split.group_disjoint
+    split.validate(data)
+    vector_sets = [{data.vectors[i] for i in part} for part in
+                   (split.train, split.validation, split.test)]
+    assert not (vector_sets[0] & vector_sets[1] or vector_sets[0] & vector_sets[2] or
+                vector_sets[1] & vector_sets[2])
+    forged = Split(data.fingerprint, 3, False, (0, 2), (1, 3), (4, 5))
+    with pytest.raises(ValueError, match="duplicate vector overlap"):
+        forged.validate(data)
+
+
+def test_conflicting_speaker_labels_refused_and_audited(tmp_path):
+    payload = {"schema": "speakerdiff.embeddings.v1",
+               "vectors": [[0, 0], [0, 0], [1, 1], [2, 2]],
+               "speaker_ids": ["one", "two", "three", "four"]}
+    raw = json.dumps(payload).encode()
+    file = tmp_path / "fixture.json"
+    file.write_bytes(raw)
+    digest = hashlib.sha256(raw).hexdigest()
+    data = load_json(file, expected_sha256=digest, authorized=True)
+    with pytest.raises(ValueError, match="different speaker labels"):
+        split_dataset(data)
+    summary = audit_json(file, expected_sha256=digest, authorized=True)
+    assert summary["rows"] == 4 and summary["dimension"] == 2
+    assert summary["distinct_vectors"] == 3 and summary["duplicate_vector_rows"] == 1
+    assert summary["distinct_speaker_labels"] == 4
+    assert summary["duplicate_vectors_with_conflicting_speaker_labels"] == 1
+    assert "vectors" not in summary and "speaker_ids" not in summary
+    result = subprocess.run([sys.executable, "-m", "speakerdiff", "audit-json", str(file),
+                             "--sha256", digest, "--authorized"], capture_output=True, check=True, text=True)
+    assert json.loads(result.stdout) == summary
+    unapproved = subprocess.run([sys.executable, "-m", "speakerdiff", "audit-json", str(file),
+                                 "--sha256", digest], capture_output=True)
+    assert unapproved.returncode != 0 and not unapproved.stdout
+    with pytest.raises(ValueError, match="authorization"):
+        audit_json(file, expected_sha256=digest)

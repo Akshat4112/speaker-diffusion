@@ -1,4 +1,5 @@
 """Versioned JSON fixtures; never deserialize historical pickle-backed files."""
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 import hashlib
 import json
@@ -106,6 +107,30 @@ def load_json(path, *, expected_sha256, authorized=False):
     return Embeddings(payload["vectors"], payload["speaker_ids"])
 
 
+def audit_json(path, *, expected_sha256, authorized=False):
+    """Return counts only for a separately authorized, byte-verified JSON corpus."""
+    data = load_json(path, expected_sha256=expected_sha256, authorized=authorized)
+    counts = Counter(data.vectors)
+    conflicting = 0
+    if data.speaker_ids is not None:
+        identities = defaultdict(set)
+        for vector, group in zip(data.vectors, data.speaker_ids):
+            identities[vector].add(group)
+        conflicting = sum(len(groups) > 1 for groups in identities.values())
+    return {
+        "schema": "speakerdiff.json-data-audit.v1",
+        "file_sha256": expected_sha256, "rows": len(data.vectors),
+        "dimension": data.dimension, "numeric_representation": "JSON numbers converted to Python float",
+        "distinct_vectors": len(counts),
+        "duplicate_vector_rows": sum(n - 1 for n in counts.values()),
+        "duplicate_vector_groups": sum(n > 1 for n in counts.values()),
+        "speaker_labels_present": data.speaker_ids is not None,
+        "distinct_speaker_labels": len(set(data.speaker_ids)) if data.speaker_ids is not None else None,
+        "duplicate_vectors_with_conflicting_speaker_labels": conflicting if data.speaker_ids is not None else None,
+        "limitations": "Byte/shape/count audit only; source rights, consent, label identity and near-duplicates not verified.",
+    }
+
+
 def synthetic(*, seed=42, dimension=64, groups=10, per_group=3):
     """Invented non-speech numeric fixture, with grouped labels for regression only."""
     if type(seed) is not int or any(type(x) is not int for x in (dimension, groups, per_group)):
@@ -122,6 +147,14 @@ def synthetic(*, seed=42, dimension=64, groups=10, per_group=3):
             vectors.append([value + rng.gauss(0, 0.1) for value in center])
             ids.append(f"fixture-{group}")
     return Embeddings(vectors, ids)
+
+def _validate_vector_labels(data):
+    if data.speaker_ids is not None:
+        identities = defaultdict(set)
+        for vector, group in zip(data.vectors, data.speaker_ids):
+            identities[vector].add(group)
+        if any(len(groups) > 1 for groups in identities.values()):
+            raise ValueError("identical vectors assigned to different speaker labels; audit before splitting")
 
 
 @dataclass(frozen=True)
@@ -142,6 +175,10 @@ class Split:
         all_indices = [i for part in parts for i in part]
         if any(type(i) is not int for i in all_indices) or sorted(all_indices) != list(range(len(data.vectors))):
             raise ValueError("partition overlap, missing or invalid indices")
+        vector_sets = [{data.vectors[i] for i in part} for part in parts]
+        if any(vector_sets[i] & vector_sets[j] for i in range(3) for j in range(i)):
+            raise ValueError("exact duplicate vector overlap between partitions")
+        _validate_vector_labels(data)
         if data.speaker_ids is not None:
             groups = [{data.speaker_ids[i] for i in part} for part in parts]
             if any(groups[i] & groups[j] for i in range(3) for j in range(i)):
@@ -162,12 +199,15 @@ def split_dataset(data, *, seed=42, validation_fraction=0.2, test_fraction=0.2):
     if v <= 0 or t <= 0 or v + t >= 1:
         raise ValueError("fractions must leave positive training partition")
     grouped = {}
-    for i in range(len(data.vectors)):
-        group = data.speaker_ids[i] if data.speaker_ids is not None else i
+    _validate_vector_labels(data)
+    for i, vector in enumerate(data.vectors):
+        # Without speaker labels, only exact vector duplicates can be grouped.
+        # This is NOT a speaker-disjoint split.
+        group = data.speaker_ids[i] if data.speaker_ids is not None else vector
         grouped.setdefault(group, []).append(i)
     keys = sorted(grouped)
     if len(keys) < 3:
-        raise ValueError("at least three groups or rows required")
+        raise ValueError("at least three speaker groups or distinct-vector groups required")
     nv, nt = max(1, int(len(keys) * v)), max(1, int(len(keys) * t))
     if nv + nt >= len(keys):
         raise ValueError("fractions create an empty training partition")

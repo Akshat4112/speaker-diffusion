@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from .data import Normalizer, split_dataset, synthetic
+from .data import Normalizer, audit_json, split_dataset, synthetic
 
 
 def main(argv=None):
@@ -36,6 +36,10 @@ def main(argv=None):
     benchmark = sub.add_parser("benchmark-fixture", help="Run matched invented-vector benchmark")
     benchmark.add_argument("--output-dir", type=Path, required=True, help="New local bundle directory")
     benchmark.add_argument("--seed", action="append", type=int, help="Repeat three to five times")
+    audit = sub.add_parser("audit-json", help="Aggregate counts for explicitly authorized local JSON")
+    audit.add_argument("path", type=Path)
+    audit.add_argument("--sha256", required=True, help="Preverified file-byte SHA-256")
+    audit.add_argument("--authorized", action="store_true", help="Confirm research-data access is approved")
     args = parser.parse_args(argv)
     if args.command == "fixture":
         dataset = synthetic(seed=args.seed, dimension=args.dimension)
@@ -47,6 +51,11 @@ def main(argv=None):
             "test_rows": len(split.test), "speaker_disjoint": split.group_disjoint,
             "scale_dimension": len(scaler.scale),
         }
+    elif args.command == "audit-json":
+        try:
+            result = audit_json(args.path, expected_sha256=args.sha256, authorized=args.authorized)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
     elif args.command == "smoke":
         try:
             from .smoke import run_smoke
