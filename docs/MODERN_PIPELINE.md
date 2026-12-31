@@ -77,7 +77,7 @@ or general checkpoint is authorized.
 
 ## Migration and remaining gates
 
-The original `code/` scripts and archived `docs/requirements-legacy.txt` are historical only.
+The original `code/` scripts and archived `docs/requirements-legacy.txt.archive` are historical only.
 Do not install that old environment as a supported stack; it contains the
 sklearn shim and unreviewed stale pins, W&B, and unsafe serialization. The
 source package has a separate CPU path, no remote logging, and no training on

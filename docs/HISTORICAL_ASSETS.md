@@ -60,7 +60,8 @@ git check-ignore -v code/__pycache__/example.pyc .idea/workspace.xml \
 ```
 
 The historical dependency file was preserved byte-for-byte as
-`docs/requirements-legacy.txt`; the root requirements file now explicitly
+`docs/requirements-legacy.txt.archive` (an archival text artifact, not an
+installable dependency manifest); the root requirements file now explicitly
 directs users to the supported source package and CPU lock. Legacy scripts
 remain untouched, unsupported and explicitly excluded from the modern path.
 Do not execute the historical workflow or load any serialized historical data

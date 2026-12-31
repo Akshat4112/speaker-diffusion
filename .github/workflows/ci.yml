@@ -59,6 +59,14 @@ jobs:
           assert current == expected
           assert all(not x["contents_verified"] and not x["rights_verified"] for x in manifest["assets"])
           print(f"{len(current)} historical asset object identities verified from tree metadata")
+          archive = subprocess.check_output(
+              ["git", "rev-parse", "HEAD:docs/requirements-legacy.txt.archive"], text=True
+          ).strip()
+          assert archive == "7a160179e779682e8a4544633094f15ce8b2aaf3"
+          assert subprocess.check_output(
+              ["git", "ls-tree", "HEAD", "--", "docs/requirements-legacy.txt"]
+          ) == b""
+          print("Historical dependency archive identity verified; no active legacy manifest")
           PY
       - name: Install build and test environment
         run: |
