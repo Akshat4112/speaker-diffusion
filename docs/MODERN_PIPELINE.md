@@ -68,8 +68,9 @@ synthetic CLI reports actual parameter counts and both samplers' output shape.
 
 EMA tracks detached floating state via decay, copies nonfloating buffers and
 never modifies training weights when sampling. Its in-memory state round-trip
-and CPU float32/64 are tested. This is not a durable, complete optimizer/RNG
-checkpoint/resume implementation.
+and CPU float32/64 are tested. The [synthetic local checkpoint protocol](SYNTHETIC_CHECKPOINTS.md) additionally
+binds complete Adam/EMA/RNG state for the bounded CPU fixture; no real corpus
+or general checkpoint is authorized.
 
 ## Migration and remaining gates
 
@@ -87,8 +88,8 @@ attempts advisory review of resolved external packages. This is not a security
 certification or branch-protection change.
 
 Still required: exact source/license and safe dataset audit; genuine authorized
-data extraction/validation; controlled benchmark and durable CPU/GPU compute;
-verified checkpoint schema and exact interrupted training resume; statistical
+data extraction/validation; controlled real benchmark and durable CPU/GPU compute;
+real-run checkpoint provenance, resource/resume validation; statistical
 benchmarks, shared projections, speech encoders/synthesis, privacy/utility
 evaluation; deployment/release and explicit rights review. Real-data or
 scientific acceptance criteria remain open rather than treating fixture

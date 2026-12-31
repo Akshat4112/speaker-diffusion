@@ -112,3 +112,12 @@ def test_schedule_precision_boundary_rejected():
     values = torch.ones(1, 2, dtype=torch.float32)
     with pytest.raises(ValueError, match="model dtype"):
         schedule.q_sample(values, torch.tensor([0]), values)
+
+def test_odd_embedding_length_unet():
+    model = ConditionalUNet(65, 8)
+    x = torch.randn(2, 65)
+    t = torch.tensor([2, 3])
+    output = model(x, t)
+    assert output.shape == x.shape
+    output.square().mean().backward()
+    assert all(p.grad is not None for p in model.parameters())
