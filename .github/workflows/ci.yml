@@ -1,0 +1,132 @@
+name: Source-only CPU verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speakerdiff-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /tests/
+            /docs/
+            /README.md
+            /pyproject.toml
+            /.gitignore
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Verify source-only checkout and repository hygiene
+        run: |
+          git rev-parse HEAD
+          git rev-parse 'HEAD^{tree}'
+          test ! -e dataset && test ! -e references && test ! -e figures && test ! -e code
+          if git ls-files | grep -E '(^|/)__pycache__/|\.py[co]$|^\.idea/'; then exit 1; fi
+          git check-ignore -v code/__pycache__/example.pyc .idea/workspace.xml GeneratedEmbeddings/generated.pt figures/before-run.png
+      - name: Install build and test environment
+        run: |
+          python -m venv "$RUNNER_TEMP/sd-core"
+          source "$RUNNER_TEMP/sd-core/bin/activate"
+          python -m pip install --only-binary=:all: pip==26.3.1 setuptools==84.2.1 pytest==9.2.0 ruff==0.17.8
+          python -m pip install --no-build-isolation --no-deps -e .
+          python -m pip check
+          ruff check src tests
+          python -m pytest -q tests/test_data.py
+          speakerdiff fixture --seed 42 --dimension 64
+          python -m pip wheel --no-build-isolation --no-deps -w "$RUNNER_TEMP/wheels" .
+          python - <<'PY'
+          from pathlib import Path
+          import os, zipfile
+          wheels = list((Path(os.environ["RUNNER_TEMP"]) / "wheels").glob("*.whl"))
+          assert len(wheels) == 1
+          with zipfile.ZipFile(wheels[0]) as wheel:
+              names = wheel.namelist()
+              assert all(x.startswith(("speakerdiff/", "speakerdiff-0.1.0.dev0.dist-info/")) for x in names), names
+              assert "speakerdiff/data.py" in names and "speakerdiff/models.py" in names
+          PY
+      - name: Test wheel installation in fresh environment
+        run: |
+          python -m venv "$RUNNER_TEMP/sd-wheel"
+          source "$RUNNER_TEMP/sd-wheel/bin/activate"
+          python -m pip install --no-deps "$RUNNER_TEMP"/wheels/*.whl
+          cd "$RUNNER_TEMP"
+          speakerdiff fixture --seed 42 --dimension 704
+          python -m pip check
+  ml:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      CUDA_VISIBLE_DEVICES: '-1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/
+            /tests/
+            /docs/
+            /README.md
+            /pyproject.toml
+            /.gitignore
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install CPU-only package and test
+        run: |
+          git rev-parse HEAD
+          git rev-parse 'HEAD^{tree}'
+          test ! -e dataset && test ! -e references && test ! -e figures && test ! -e code
+          python -m venv "$RUNNER_TEMP/sd-ml"
+          source "$RUNNER_TEMP/sd-ml/bin/activate"
+          python -m pip install --only-binary=:all: pip==26.3.1 setuptools==84.2.1 pytest==9.2.0
+          python -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.16.0+cpu'
+          python -m pip install --no-build-isolation --no-deps -e .
+          python -m pip check
+          python - <<'PY'
+          import torch
+          assert torch.__version__ == "2.16.0+cpu"
+          assert not torch.cuda.is_available()
+          PY
+          python -m pytest -q tests
+          speakerdiff smoke --dimension 64 --architecture mlp
+          speakerdiff smoke --dimension 64 --architecture unet
+      - name: Audit resolved external Python distributions
+        run: |
+          source "$RUNNER_TEMP/sd-ml/bin/activate"
+          python - <<'PY' > "$RUNNER_TEMP/sd-resolved.txt"
+          from importlib.metadata import distributions
+          for package in sorted(distributions(), key=lambda p: p.metadata["Name"].lower()):
+              name = package.metadata["Name"]
+              if name.lower() == "speakerdiff":
+                  continue
+              print(f"{name}=={package.version}")
+          PY
+          cat "$RUNNER_TEMP/sd-resolved.txt"
+          # The published release advisory ID is the public version; local +cpu
+          # identifies the official CPU wheel rather than a separate project.
+          sed 's/^torch==2\.16\.0+cpu$/torch==2.16.0/' "$RUNNER_TEMP/sd-resolved.txt" > "$RUNNER_TEMP/sd-audit.txt"
+          deactivate
+          python -m venv "$RUNNER_TEMP/sd-audit"
+          source "$RUNNER_TEMP/sd-audit/bin/activate"
+          python -m pip install --only-binary=:all: pip==26.3.1 pip-audit==2.10.1
+          pip-audit --strict --no-deps --disable-pip -r "$RUNNER_TEMP/sd-audit.txt"

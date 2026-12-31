@@ -2,153 +2,76 @@
 
 **Diffusion-based speaker embedding generation for speech privacy research.**
 
-SpeakerDiff is an experimental PyTorch implementation of denoising diffusion probabilistic models (DDPMs) for generating synthetic speaker embeddings. It explores how a generative model can approximate a distribution of speaker representations as a building block for future voice anonymization systems.
+A research prototype for numeric speaker-embedding diffusion. This repository does **not** establish speaker anonymization, intelligibility preservation, or resistance to speaker verification attacks. It does not generate speech waveforms. The supported development path uses invented numeric vectors; no pretrained weights, real speaker embeddings or speech are needed.
 
-**Project status: research prototype.** The current implementation generates embedding vectors, not speech waveforms. Speaker anonymization, intelligibility preservation and resistance to speaker verification attacks have not yet been demonstrated.
+## Development path
 
-## Contents
-
-- [Current capabilities](#current-capabilities)
-- [Architecture](#architecture)
-- [Quickstart](#quickstart)
-- [Datasets](#datasets)
-- [Outputs and evaluation](#outputs-and-evaluation)
-- [Repository structure](#repository-structure)
-- [Roadmap](#roadmap)
-- [Responsible use and licensing](#responsible-use-and-licensing)
-- [References](#references)
-
-## Current capabilities
-
-| Capability | Status |
+| Component | Status in this development slice |
 | --- | --- |
-| Timestep-conditioned MLP noise estimator | Used by the current training script |
-| DDPM-style forward noise and reverse sampling | Experimental implementation; mathematical validation pending |
-| 64-dimensional embedding training | Default workflow |
-| Sampling trajectories and exploratory plots | Implemented |
-| 1D U-Net | Legacy experimental architecture; not used by default |
-| Reusable model checkpoints, independent inference and DDIM | Planned |
-| End-to-end voice anonymization and privacy evaluation | Planned |
+| Source package and CLI | Import-safe; bounded synthetic commands |
+| Group-disjoint splits and train-only scaler | Implemented for validated vectors; real-source clearance pending |
+| Epsilon-conditioned MLP and shape-safe 1-D U-Net | Synthetic architecture checks |
+| DDPM fixed posterior variance / DDIM | Reference equations and CPU smoke tests; not a trained scientific model |
+| EMA | Copy-only sampling and state validation |
+| Real checkpoint training, independent EER/WER and anonymization | Not demonstrated |
+| Dataset/model licensing, publication and deployment | Pending owner and rights review |
 
-## Architecture
+## Quickstart (source-only)
 
-The current training workflow is:
+Use a sparse checkout to avoid acquiring the unverified legacy binaries:
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/Akshat4112/speaker-diffusion.git
+cd speaker-diffusion
+git sparse-checkout init --no-cone
+git sparse-checkout set /src/ /tests/ /docs/ /README.md /pyproject.toml /.gitignore
+git checkout main
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install --only-binary=:all: pip==26.3.1 setuptools==84.2.1
+python -m pip install --no-build-isolation --no-deps -e .
+speakerdiff fixture --dimension 64 --seed 42
+```
+
+The core runtime has no third-party dependencies. For the optional CPU training smoke, use the [official PyTorch CPU wheel index](https://download.pytorch.org/whl/cpu) and the [PyTorch 2.16 release](https://pytorch.org/blog/pytorch-2-16-release-blog/):
+
+```bash
+python -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.16.0+cpu'
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 speakerdiff smoke --dimension 64 --architecture mlp
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 speakerdiff smoke --dimension 64 --architecture unet
+```
+
+The CLI reports numeric fixture training losses, counts, parameter count and output shapes. These are engineering checks only. The optional PyTorch install uses a pinned direct dependency but its transitive lock is pending review. Linux x86_64 CPU is the intended CI target; no CUDA/MPS or native macOS claims. The standard library core has Python 3.11/3.12 test targets.
+
+## Architecture and protocol
 
 ```mermaid
 flowchart LR
-    A[Bundled embeddings] --> B[Normalization]
-    B --> C[Forward noise]
-    C --> D[Timestep-conditioned MLP]
-    D --> E[Noise prediction loss]
-    F[Gaussian noise] --> G[Reverse sampling]
-    D --> G
-    G --> H[Synthetic embeddings]
-    H --> I[Trajectory and exploratory plots]
+  A[Authorized JSON or invented fixture] --> B[Validated vectors]
+  B --> C[Grouped train / validation / test split]
+  C --> D[Train-only scaler]
+  D --> E[Forward diffusion]
+  E --> F[Timestep-conditioned epsilon model]
+  F --> G[Training MSE]
+  F --> H[EMA copy]
+  H --> I[DDPM or DDIM sampler]
+  I --> J[Numeric embeddings]
 ```
 
-The forward process adds Gaussian noise to an embedding according to a variance schedule. A timestep-conditioned denoiser learns to estimate this noise. Reverse sampling starts from Gaussian noise and iteratively applies the learned denoiser.
+See [mathematics and data contracts](docs/MODERN_PIPELINE.md) for formulas, dimension and dtype checks, split limitations and migration. No model or dataset files are required by the package. The legacy experiment under `code/` and historical figures are retained unchanged for provenance, not as the supported entry point. Do not execute legacy `code/main.py` or load serialized `.pt` data before source and rights review.
 
-![Forward diffusion illustration](figures/Forward_noise.png)
+## Historical assets and limitations
 
-![Reverse diffusion illustration](figures/backward_noise.png)
+See [historical asset inventory](docs/HISTORICAL_ASSETS.md). The nominal 64D and 128D files have the same Git blob identity; this does not prove a separate 128D dataset. Shapes, provenance, speaker IDs and rights for all historical embeddings remain unverified. Historical t-SNE plots used separate fits and separately normalized vectors, so they cannot establish shared-space similarity or privacy.
 
-The active model is defined in [code/model.py](code/model.py). The legacy U-Net diagram is available [here](figures/Unet.drawio.png); that architecture needs shape and timestep-conditioning validation before use as a diffusion baseline.
+Future research requires an approved speaker-disjoint corpus, pinned source/encoder, matched baselines, independent privacy and utility metrics, and artifact/release rights. No public model, package, deployment or release is being made here.
 
-## Quickstart
+## Responsible use and rights
 
-### Legacy environment
-
-The repository currently uses historical dependency pins, including PyTorch 1.12.1. Python 3.8 was the original documented environment; it is end-of-life. Use an isolated environment for reproduction, not a production or internet-facing service. Modern supported dependencies are planned.
-
-From a trusted checkout, and only after verifying the bundled serialized dataset is trusted and permitted for your use:
-
-```bash
-git clone https://github.com/Akshat4112/speaker-diffusion.git
-cd speaker-diffusion
-python3.8 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-```
-
-The legacy training script uses pickle-backed PyTorch loading, so never substitute untrusted .pt files. Dependency compatibility and a fresh-environment run must be verified before relying on this setup.
-
-### Small CPU training run
-
-```bash
-python code/main.py --epochs 2 --datapoints 64 --output-dir /tmp/speakerdiff-smoke
-```
-
-This source-defined workflow uses the 64D dataset, a conditional MLP, 100 diffusion steps and disabled Weights & Biases logging by default. It is a proposed smoke check, not a published benchmark or a newly verified run.
-
-| Argument | Default | Meaning |
-| --- | --- | --- |
-| `--epochs` | 1000 | Number of training epochs |
-| `--datapoints` | 5000 | Maximum number of embeddings; must exceed 20 |
-| `--output-dir` | Repository root | Destination for generated artifacts |
-
-Use a separate output directory to avoid modifying tracked historical figures. The script runs on CPU and uses a noninteractive plotting backend. Remote logging requires explicitly configuring W&B; do not upload embeddings or derived data unless permitted.
-
-## Datasets
-
-The original project attributes its bundled embeddings to LibriSpeech. Extraction procedure, speaker labels, counts and redistribution rights still require verification.
-
-| File | Current understanding |
-| --- | --- |
-| [embedding_vectors_as_list64.pt](dataset/embedding_vectors_as_list64.pt) | Default training input; script validates 64 features |
-| [embedding_vectors_as_list128.pt](dataset/embedding_vectors_as_list128.pt) | Identical Git blob to the 64D file; not an independent 128D dataset |
-| [704dim_embeds.pt](dataset/704dim_embeds.pt) | Historical asset; dimensions and provenance pending audit |
-
-The current script selects a prefix of the dataset. It does not implement a held-out or speaker-disjoint evaluation protocol.
-
-## Outputs and evaluation
-
-The training script writes:
-
-- `GeneratedEmbeddings/64_dimension_embedding_datapoints.pt`: generated sampling trajectory, **not** reusable model weights.
-- `figures/`: before/after scatter plots and an exploratory overlay.
-- Console output: loss, descriptive statistics and pairwise cosine similarity.
-
-Historical figures are retained for transparency, but current real and generated t-SNE projections are fitted independently and therefore cannot be interpreted as a shared embedding space. Generated vectors are also normalized separately. Neither the plots nor the descriptive statistics establish voice privacy or distributional fidelity.
-
-Future evaluation will use shared projections, held-out data, statistical baselines and reproducible metrics. End-to-end evaluation will require compatible speech synthesis, independent speaker verification (EER), recognition (WER) and explicit attacker assumptions.
-
-## Repository structure
-
-```text
-speaker-diffusion/
-├── code/
-│   ├── main.py           # Training and sample generation
-│   ├── model.py          # Conditional MLP and experimental U-Net
-│   ├── utils.py          # Schedules, diffusion and loss utilities
-│   ├── ema.py            # Exponential moving average helper
-│   └── dataNormalize.py  # Embedding normalization
-├── dataset/              # Historical serialized embeddings
-├── figures/              # Illustrations and experimental plots
-├── references/           # Historical research material
-└── requirements.txt      # Legacy dependency pins
-```
-
-## Roadmap
-
-| Milestone | Planned outcome |
-| --- | --- |
-| v0.1 | Documentation, repository hygiene, packaging, licensing and CI |
-| v0.2 | Dataset audit, safe loading and reproducible splits |
-| v0.3 | Validated diffusion mathematics, EMA, DDIM and checkpoints |
-| v0.4 | Inference SDK, baseline models and research benchmarks |
-| v0.5 | End-to-end speech anonymization and privacy evaluation |
-| v1.0 | Validated demo, documentation, model cards and release |
-
-These are development targets, not released versions. Current known limitations include final-step sampling noise, an unvalidated terminal noise schedule, unused EMA weights during final sampling, no independent inference checkpoint and no reproducible training seed.
-
-## Responsible use and licensing
-
-This repository is intended for research on privacy-preserving speech processing. Synthetic embeddings are not proof of anonymization. Do not use the prototype to make privacy guarantees or impersonate individuals.
-
-A code license and dataset/model redistribution terms have not yet been established in the repository. Public availability does not establish permission to redistribute or reuse assets. Confirm applicable rights and consent before processing or distributing speech, embeddings or model artifacts.
+No code license or historical data/model redistribution permission is established. Public availability is not permission. Do not make privacy guarantees or use the system to impersonate real people. Retain all real derived artifacts privately until provenance and rights are verified.
 
 ## References
 
-1. Ho, Jain and Abbeel. [Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239), 2020.
-2. Song, Meng and Ermon. [Denoising Diffusion Implicit Models](https://arxiv.org/abs/2010.02502), 2021.
-3. Dhariwal and Nichol. [Diffusion Models Beat GANs on Image Synthesis](https://arxiv.org/abs/2105.05233), 2021.
+- Ho et al. [Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2006.11239), 2020.
+- Song et al. [Denoising Diffusion Implicit Models](https://arxiv.org/abs/2010.02502), 2021.
+- Nichol and Dhariwal. [Improved Denoising Diffusion Probabilistic Models](https://arxiv.org/abs/2102.09672), 2021.
