@@ -1,0 +1,40 @@
+# Python bytecode and tooling caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pytype/
+.coverage
+.coverage.*
+htmlcov/
+.ipynb_checkpoints/
+
+# Python packaging and local environments
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Developer-specific files
+.idea/
+.vscode/
+.DS_Store
+
+# Generated experiment outputs (historical tracked figures stay tracked)
+/GeneratedEmbeddings/
+/figures/before*.png
+/figures/after*.png
+/figures/After DDM Both *.png
+/wandb/
+/runs/
+/outputs/
+/checkpoints/
+/logs/
+*.log

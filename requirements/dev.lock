@@ -1,0 +1,10 @@
+# Exact resolved core development packages (Python 3.11 and 3.12).
+# Install only binary distributions; no dependency resolution beyond listed pins.
+iniconfig==2.3.1
+packaging==26.4
+pip==26.3.1
+pluggy==1.7.0
+Pygments==2.21.1
+pytest==9.2.0
+ruff==0.17.8
+setuptools==84.2.1

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "speakerdiff"
+version = "0.1.0.dev0"
+description = "Synthetic embedding diffusion research prototype"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = []
+
+[project.optional-dependencies]
+ml = ["torch==2.16.0"]
+
+[project.scripts]
+speakerdiff = "speakerdiff.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
