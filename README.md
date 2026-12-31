@@ -13,6 +13,7 @@ A research prototype for numeric speaker-embedding diffusion. This repository do
 | Epsilon-conditioned MLP and shape-safe 1-D U-Net | Synthetic architecture checks |
 | DDPM fixed posterior variance / DDIM | Reference equations and CPU smoke tests; not a trained scientific model |
 | EMA | Copy-only sampling and state validation |
+| Synthetic local checkpoint/resume and inference SDK/CLI | Verified by fresh-process CPU tests |
 | Real checkpoint training, independent EER/WER and anonymization | Not demonstrated |
 | Dataset/model licensing, publication and deployment | Pending owner and rights review |
 
@@ -43,6 +44,31 @@ OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 speakerdiff smoke --dimension 64 --architect
 ```
 
 The CLI reports numeric fixture training losses, counts, parameter count and output shapes. These are engineering checks only. The optional PyTorch install uses an exact version lock including transitive dependencies resolved and tested on Linux x86_64 / CPython 3.12. This is a version lock, not a byte-authenticity claim. Linux x86_64 CPU is the intended CI target; no CUDA/MPS or native macOS claims. The standard library core has Python 3.11/3.12 test targets. PyTorch can emit a NumPy-unavailable warning; the bounded fixture path does not use NumPy.
+
+## Synthetic checkpoint and resume
+
+The optional CPU path can now persist a bounded **invented-data** training
+checkpoint, resume its exact optimizer/EMA/RNG state, and generate vectors
+from the selected local checkpoint. This is a private local engineering
+utility, not real trained speaker weights. Choose a new ignored output
+directory and do not commit generated files.
+
+```bash
+mkdir -p checkpoints
+speakerdiff train-fixture --steps 2 --checkpoint checkpoints/first.json
+# Replace HASH with checkpoint_payload_sha256 returned by the first command.
+speakerdiff train-fixture --steps 4 --resume checkpoints/first.json \
+  --resume-sha256 HASH --checkpoint checkpoints/resumed.json
+# Replace NEW_HASH with the second command's checkpoint_payload_sha256.
+speakerdiff generate-fixture --checkpoint checkpoints/resumed.json --sha256 NEW_HASH \
+  --method ddim --sampling-steps 4 --count 4 --output checkpoints/fixture-vectors.json
+```
+
+Set `OMP_NUM_THREADS=1 MKL_NUM_THREADS=1` consistently for these CPU commands.
+The SDK also exposes `FixtureTrainer` and `FixtureConfig`. Only the explicit
+synthetic checkpoint format is accepted; legacy pickle files and real-corpus
+checkpoints are refused. See [checkpoint protocol](docs/SYNTHETIC_CHECKPOINTS.md)
+for exact state, validation and reproducibility limits.
 
 ## Architecture and protocol
 
