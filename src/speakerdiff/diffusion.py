@@ -35,13 +35,17 @@ class Schedule:
         return float(self.alpha_bar[-1])
 
     def _values(self, values, t, x):
-        if x.ndim != 2 or not x.is_floating_point() or not bool(torch.isfinite(x).all()) or (
+        if x.ndim != 2 or x.shape[1] == 0 or not x.is_floating_point() or not bool(torch.isfinite(x).all()) or (
             t.shape != (x.shape[0],) or t.dtype != torch.long or t.device != x.device
         ):
             raise ValueError("expected finite float [batch, dimension] and matching long timesteps")
         if t.numel() == 0 or bool(((t < 0) | (t >= self.steps)).any()):
             raise ValueError("time step outside schedule")
-        return values.to(device=x.device, dtype=x.dtype)[t, None]
+        extracted = values.to(device=x.device, dtype=x.dtype)[t, None]
+        if values is self.alpha_bar or values is self.alphas or values is self.betas:
+            if not bool(((extracted > 0) & (extracted < 1)).all()):
+                raise ValueError("schedule rounds outside (0, 1) at model dtype")
+        return extracted
 
     @staticmethod
     def _noise(x, noise):

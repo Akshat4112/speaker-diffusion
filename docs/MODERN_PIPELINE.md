@@ -73,12 +73,15 @@ checkpoint/resume implementation.
 
 ## Migration and remaining gates
 
-The original `code/` scripts and `requirements.txt` are historical only.
+The original `code/` scripts and archived `docs/requirements-legacy.txt` are historical only.
 Do not install that old environment as a supported stack; it contains the
 sklearn shim and unreviewed stale pins, W&B, and unsafe serialization. The
 source package has a separate CPU path, no remote logging, and no training on
-import. Direct CPU dependencies and build/test tools are pinned; transitive
-resolution must be reviewed before claiming a complete lock. CI uses
+import. The CPU, development and advisory-tool third-party package versions are
+pinned to the actual resolved versions in separate version locks. No source
+builds, package publishing or model acquisition are needed. PyTorch's NumPy
+warning is expected for this optional-dependency-free tensor smoke; no NumPy
+operations are used. CI uses
 source-only checkout, verifies a wheel's contents, runs pytest and lint, and
 attempts advisory review of resolved external packages. This is not a security
 certification or branch-protection change.

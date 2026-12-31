@@ -105,3 +105,10 @@ def test_real_synthetic_training(architecture):
     assert receipt["ddpm_shape"] == receipt["ddim_shape"] == [4, 64]
     assert len(receipt["training_losses"]) == 2
     assert all(x >= 0 and x < float("inf") for x in receipt["training_losses"])
+
+def test_schedule_precision_boundary_rejected():
+    # Valid float64 schedule whose early alpha_bar rounds to exactly one in float32.
+    schedule = Schedule(torch.tensor([1e-10, 0.1], dtype=torch.float64))
+    values = torch.ones(1, 2, dtype=torch.float32)
+    with pytest.raises(ValueError, match="model dtype"):
+        schedule.q_sample(values, torch.tensor([0]), values)

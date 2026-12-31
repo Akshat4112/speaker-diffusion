@@ -8,7 +8,7 @@ provenance, accuracy, redistribution rights, or anonymity properties.
 ## Kept in version control
 
 - `dataset/embedding_vectors_as_list64.pt`: serialized legacy embeddings used
-  by the current training script. Treat as trusted-only PyTorch serialization;
+  by the historical training script. Treat as trusted-only PyTorch serialization;
   its contents, speaker metadata, consent, and license require the SD-006 audit.
 - `dataset/embedding_vectors_as_list128.pt`: intentionally retained for
   provenance, but has the **same Git blob SHA** as the nominal 64D file. It is
@@ -59,5 +59,9 @@ git check-ignore -v code/__pycache__/example.pyc .idea/workspace.xml \
 # Expected: all four paths match the new ignore rules.
 ```
 
-This cleanup does not establish that the legacy training code executes in a
-fresh environment; that work remains under SD-003 and SD-028.
+The historical dependency file was preserved byte-for-byte as
+`docs/requirements-legacy.txt`; the root requirements file now explicitly
+directs users to the supported source package and CPU lock. Legacy scripts
+remain untouched, unsupported and explicitly excluded from the modern path.
+Do not execute the historical workflow or load any serialized historical data
+without verified provenance and rights.

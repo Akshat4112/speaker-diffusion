@@ -24,11 +24,11 @@ Use a sparse checkout to avoid acquiring the unverified legacy binaries:
 git clone --filter=blob:none --no-checkout https://github.com/Akshat4112/speaker-diffusion.git
 cd speaker-diffusion
 git sparse-checkout init --no-cone
-git sparse-checkout set /src/ /tests/ /docs/ /README.md /pyproject.toml /.gitignore
+git sparse-checkout set /src/ /tests/ /docs/ /README.md /pyproject.toml /requirements/ /.gitignore
 git checkout main
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install --only-binary=:all: pip==26.3.1 setuptools==84.2.1
+python -m pip install --only-binary=:all: --no-deps -r requirements/dev.lock
 python -m pip install --no-build-isolation --no-deps -e .
 speakerdiff fixture --dimension 64 --seed 42
 ```
@@ -36,12 +36,13 @@ speakerdiff fixture --dimension 64 --seed 42
 The core runtime has no third-party dependencies. For the optional CPU training smoke, use the [official PyTorch CPU wheel index](https://download.pytorch.org/whl/cpu) and the [PyTorch 2.16 release](https://pytorch.org/blog/pytorch-2-16-release-blog/):
 
 ```bash
-python -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.16.0+cpu'
+python -m pip install --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cpu -r requirements/cpu-linux-py312.lock
+python -m pip check
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 speakerdiff smoke --dimension 64 --architecture mlp
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 speakerdiff smoke --dimension 64 --architecture unet
 ```
 
-The CLI reports numeric fixture training losses, counts, parameter count and output shapes. These are engineering checks only. The optional PyTorch install uses a pinned direct dependency but its transitive lock is pending review. Linux x86_64 CPU is the intended CI target; no CUDA/MPS or native macOS claims. The standard library core has Python 3.11/3.12 test targets.
+The CLI reports numeric fixture training losses, counts, parameter count and output shapes. These are engineering checks only. The optional PyTorch install uses an exact version lock including transitive dependencies resolved and tested on Linux x86_64 / CPython 3.12. This is a version lock, not a byte-authenticity claim. Linux x86_64 CPU is the intended CI target; no CUDA/MPS or native macOS claims. The standard library core has Python 3.11/3.12 test targets. PyTorch can emit a NumPy-unavailable warning; the bounded fixture path does not use NumPy.
 
 ## Architecture and protocol
 

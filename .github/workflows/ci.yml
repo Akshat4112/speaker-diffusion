@@ -27,6 +27,7 @@ jobs:
             /src/
             /tests/
             /docs/
+            /requirements/
             /README.md
             /pyproject.toml
             /.gitignore
@@ -44,7 +45,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/sd-core"
           source "$RUNNER_TEMP/sd-core/bin/activate"
-          python -m pip install --only-binary=:all: pip==26.3.1 setuptools==84.2.1 pytest==9.2.0 ruff==0.17.8
+          python -m pip install --only-binary=:all: --no-deps -r requirements/dev.lock
           python -m pip install --no-build-isolation --no-deps -e .
           python -m pip check
           ruff check src tests
@@ -85,6 +86,7 @@ jobs:
             /src/
             /tests/
             /docs/
+            /requirements/
             /README.md
             /pyproject.toml
             /.gitignore
@@ -98,8 +100,8 @@ jobs:
           test ! -e dataset && test ! -e references && test ! -e figures && test ! -e code
           python -m venv "$RUNNER_TEMP/sd-ml"
           source "$RUNNER_TEMP/sd-ml/bin/activate"
-          python -m pip install --only-binary=:all: pip==26.3.1 setuptools==84.2.1 pytest==9.2.0
-          python -m pip install --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu 'torch==2.16.0+cpu'
+          python -m pip install --only-binary=:all: --no-deps -r requirements/dev.lock
+          python -m pip install --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cpu -r requirements/cpu-linux-py312.lock
           python -m pip install --no-build-isolation --no-deps -e .
           python -m pip check
           python - <<'PY'
@@ -128,5 +130,6 @@ jobs:
           deactivate
           python -m venv "$RUNNER_TEMP/sd-audit"
           source "$RUNNER_TEMP/sd-audit/bin/activate"
-          python -m pip install --only-binary=:all: pip==26.3.1 pip-audit==2.10.1
+          python -m pip install --only-binary=:all: --no-deps -r requirements/audit.lock
+          python -m pip check
           pip-audit --strict --no-deps --disable-pip -r "$RUNNER_TEMP/sd-audit.txt"
